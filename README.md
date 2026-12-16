@@ -58,45 +58,6 @@ WhatsApp re-obfuscates internal `X.*` class and method names on nearly every rel
 
 ---
 
-## Building from Source
-
-```bash
-git clone <your-repo-url>
-cd FuckMetaX
-./gradlew assembleDebug
-```
-
-The built APK will be located at:
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
----
-
-## Project Structure
-
-```text
-app/src/main/
-├── resources/META-INF/xposed/
-│   ├── module.prop                 # minApiVersion=102, targetApiVersion=102, autoHotReload=true
-│   ├── java_init.list              # Module entry point
-│   └── scope.list                  # com.whatsapp
-└── java/io/github/fzer0x/fuckmetax/
-    ├── MainActivity.kt             # Companion status dashboard (Jetpack Compose / Material 3)
-    └── xposed/
-        ├── FuckMetaXModule.kt      # libxposed API 102 XposedModule & hot-reload lifecycle
-        ├── HookContext.kt          # Protective hook wrapper & logging helper
-        ├── TargetResolver.kt       # DexKit dynamic resolver + APK-fingerprint cache
-        └── hooks/
-            ├── AbPropsHook.kt
-            ├── MetaAiGatingHook.kt
-            ├── MetaTelemetryHook.kt
-            ├── MetaWaffleAccountHook.kt
-            └── MetaUiAndActivityHook.kt
-```
-
----
-
 ## Disclaimer
 
 This project is provided for educational and personal privacy customization purposes only. It is not affiliated with, endorsed by, or associated with WhatsApp LLC or Meta Platforms, Inc. Use at your own risk.
