@@ -1,0 +1,102 @@
+# FuckMetaX
+
+[![libxposed API](https://img.shields.io/badge/libxposed-API%20102-25D366?style=flat-square)](https://github.com/libxposed/api)
+[![DexKit](https://img.shields.io/badge/DexKit-2.0.7-blue?style=flat-square)](https://github.com/LuckyPray/DexKit)
+[![Min SDK](https://img.shields.io/badge/Android-11%2B%20(API%2030)-3DDC84?style=flat-square)](#requirements)
+[![Target](https://img.shields.io/badge/Target-com.whatsapp-075E54?style=flat-square)](#)
+
+A modern **libxposed API 102** Xposed module for Android that completely disables **Meta AI**, **Meta Telemetry/Falco**, **Meta Accounts Center (Waffle)**, and **Cross-App (FoA) integrations** in WhatsApp (`com.whatsapp`) — without affecting core messaging, voice/video calls, or media sharing.
+
+Powered by **DexKit** with an automatic **APK-fingerprint cache** so hooks survive WhatsApp updates with near-zero startup overhead.
+
+---
+
+## Features & Protection Layers
+
+FuckMetaX operates across **5 defense-in-depth layers** (`ExceptionMode.PROTECTIVE`, full API 102 hot-reload support):
+
+| Layer | Component | What It Disables |
+| :--- | :--- | :--- |
+| **Layer 1** | `AbPropsHook` | Dynamically locates WhatsApp's ABProps engine and hooks all 7 evaluator methods purely by signature. Forces `false` / `0` / `""` across **160+ Meta AI, Bot, Imagine, AI Hatch, Voice, FAB, Search & Waffle feature flags**. |
+| **Layer 2** | `MetaAiGatingHook` | Forces `false` on all master Meta AI, Bonsai, AI FAB, AI Hatch, 3rd-party Bot, and Meta AI Thread gating classes resolved via DexKit. |
+| **Layer 3** | `MetaTelemetryHook` | Silences Meta's Falco & Analytics telemetry pipelines (`WAFalcoLoggerImpl`, `FFSingletonJNILogger`, `WaFalcoStreamingRegistration`, `FalcoNetworkUsageReporter`, `WAFalcoProxyLogger`, `WAAnalyticsContext`, `MetaAiVoicePrewarmerAsyncInit`, `WaffleDailyLogger`). |
+| **Layer 4** | `MetaWaffleAccountHook` | Blocks Meta Accounts Center IPC (`WaAccountsCenterService`), FoA cross-app contact sharing (`QuickSendsContactsProvider`, `WaffleFoaPeopleManager`), `CanonicalWaffleAuth`, and Meta AI widgets/share receivers. |
+| **Layer 5** | `MetaUiAndActivityHook` | Immediately blocks launching Meta AI, Bot JID (`13135550002@s.whatsapp.net` / `@bot`), Waffle, Crossposting, FoA & Wearable Upsell activities; forces `View.GONE` on Meta AI / Waffle / Crossposting UI elements (including the Meta AI FAB); and collapses existing `Meta AI` chat rows. |
+
+---
+
+## Update Resilience (DexKit + Version Cache)
+
+WhatsApp re-obfuscates internal `X.*` class and method names on nearly every release. FuckMetaX contains **zero hardcoded obfuscated names**:
+
+1. **Cold start (first launch after a WhatsApp update):** `TargetResolver` runs a native C++ **DexKit** scan (~2s) using stable string/number anchors to resolve all target classes and methods, then persists them to `/data/user/0/com.whatsapp/cache/fuckmetax_dexkit_cache.properties` keyed by the APK fingerprint (`sourceDir|size|lastModified|schema`).
+2. **Warm start (every normal launch):** Cache hit in **~10ms** — `libdexkit.so` is not even loaded.
+
+---
+
+## Requirements
+
+- Rooted Android device running **Android 11+ (API 30+)**
+- An Xposed framework supporting **libxposed API 102** (e.g. **Vector** / modern **LSPosed**)
+- **WhatsApp** (`com.whatsapp`)
+
+---
+
+## Installation & Usage
+
+1. Download or build the APK (`app-debug.apk` / `app-release.apk`) and install it on your device:
+   ```bash
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
+   ```
+2. Open your **Xposed / Vector Manager** and enable **FuckMetaX**.
+3. Ensure **`com.whatsapp`** is selected in the module scope (declared automatically via `META-INF/xposed/scope.list`).
+4. Force-stop and relaunch **WhatsApp**.
+5. *(Optional)* Verify in logcat:
+   ```bash
+   adb logcat -s FuckMetaX
+   ```
+
+---
+
+## Building from Source
+
+```bash
+git clone <your-repo-url>
+cd FuckMetaX
+./gradlew assembleDebug
+```
+
+The built APK will be located at:
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+---
+
+## Project Structure
+
+```text
+app/src/main/
+├── resources/META-INF/xposed/
+│   ├── module.prop                 # minApiVersion=102, targetApiVersion=102, autoHotReload=true
+│   ├── java_init.list              # Module entry point
+│   └── scope.list                  # com.whatsapp
+└── java/io/github/fzer0x/fuckmetax/
+    ├── MainActivity.kt             # Companion status dashboard (Jetpack Compose / Material 3)
+    └── xposed/
+        ├── FuckMetaXModule.kt      # libxposed API 102 XposedModule & hot-reload lifecycle
+        ├── HookContext.kt          # Protective hook wrapper & logging helper
+        ├── TargetResolver.kt       # DexKit dynamic resolver + APK-fingerprint cache
+        └── hooks/
+            ├── AbPropsHook.kt
+            ├── MetaAiGatingHook.kt
+            ├── MetaTelemetryHook.kt
+            ├── MetaWaffleAccountHook.kt
+            └── MetaUiAndActivityHook.kt
+```
+
+---
+
+## Disclaimer
+
+This project is provided for educational and personal privacy customization purposes only. It is not affiliated with, endorsed by, or associated with WhatsApp LLC or Meta Platforms, Inc. Use at your own risk.
